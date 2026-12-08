@@ -11,17 +11,27 @@ import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
 import java.util.Locale;
 
 /**
  * الشاشة الوحيدة: إطار WebView يفتح الموقع المحدَّد في AppConfig.START_URL.
  */
 public class MainActivity extends Activity {
+
+    /** المضيف الوهمي الذي تُقدَّم منه ملفات التطبيق من داخل الـ APK. */
+    private static final String ASSET_HOST = "app.local";
+    /** المجلد الذي نُسخت إليه ملفات التطبيق داخل assets. */
+    private static final String ASSET_DIR = "web";
 
     private WebView web;
 
@@ -59,6 +69,19 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
 
         web.setWebViewClient(new WebViewClient() {
+            /**
+             * كل طلب إلى app.local يُقرأ من داخل التطبيق. لا يخرج أي طلب إلى
+             * الشبكة: الملف الموجود يُقدَّم، والمفقود يرجع 404 من هنا.
+             */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                if (url != null && ASSET_HOST.equals(url.getHost())) {
+                    return serveAsset(url.getPath());
+                }
+                return null;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return openOutside(request.getUrl());
@@ -76,6 +99,57 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(AppConfig.START_URL);
+        }
+    }
+
+    /** يقرأ ملفًا من assets/web ويقدّمه للصفحة، أو 404 إن لم يوجد. */
+    private WebResourceResponse serveAsset(String path) {
+        String name = path == null ? "" : path;
+        if (name.startsWith("/")) {
+            name = name.substring(1);
+        }
+        if (name.isEmpty()) {
+            name = "index.html";
+        }
+        if (name.contains("..")) {
+            return notFound();
+        }
+        try {
+            InputStream in = getAssets().open(ASSET_DIR + "/" + name);
+            String mime = mimeOf(name);
+            String encoding = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("javascript") ? "utf-8" : null;
+            return new WebResourceResponse(mime, encoding, in);
+        } catch (IOException e) {
+            return notFound();
+        }
+    }
+
+    private WebResourceResponse notFound() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private String mimeOf(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        int dot = lower.lastIndexOf('.');
+        String ext = dot < 0 ? "" : lower.substring(dot + 1);
+        switch (ext) {
+            case "html": return "text/html";
+            case "css": return "text/css";
+            case "js": return "application/javascript";
+            case "json": return "application/json";
+            case "webmanifest": return "application/manifest+json";
+            case "svg": return "image/svg+xml";
+            case "png": return "image/png";
+            case "jpg":
+            case "jpeg": return "image/jpeg";
+            case "webp": return "image/webp";
+            case "ico": return "image/x-icon";
+            case "woff2": return "font/woff2";
+            case "woff": return "font/woff";
+            case "ttf": return "font/ttf";
+            case "txt": return "text/plain";
+            default: return "application/octet-stream";
         }
     }
 

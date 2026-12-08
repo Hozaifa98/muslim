@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#08120f" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="مسلم" />
+        <title>مسلم · قرآن وتفسير وحديث وأذكار ومواقيت الصلاة</title>
+        <link rel="stylesheet" href="./assets/app.css" />
+        <link rel="icon" href="./favicon.ico" sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/favicon-16.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+        <link rel="manifest" href="./manifest.webmanifest" />
+        <style>
+            html,
+            body {
+                margin: 0;
+                background: #08120f;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module" src="./assets/app.js"></script>
+        <script>
+            var bundled = location.hostname === 'app.local';
+            if (!bundled && 'serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker
+                        .register('./sw.js', { scope: './', updateViaCache: 'none' })
+                        .then(function (registration) {
+                            registration.update();
+                        })
+                        .catch(function () {});
+                });
+            }
+        </script>
+    </body>
+</html>

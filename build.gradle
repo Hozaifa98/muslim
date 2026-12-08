@@ -1,4 +1,4 @@
 // إصدار أداة بناء أندرويد. لا تغيّره إلا إذا طلب منك أحد المطوّرين ذلك.
 plugins {
-    id 'com.android.application' version '8.5.2' apply false
+    id 'com.android.application' version '8.13.2' apply false
 }

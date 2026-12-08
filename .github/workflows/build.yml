@@ -42,6 +42,14 @@ jobs:
           name: muslim-apk
           path: out/muslim.apk
 
+      - name: Read targetSdk and minSdk out of the built APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging out/muslim.apk | grep -E "^(package|minSdkVersion|targetSdkVersion)" | tee badging.txt
+          grep -q "targetSdkVersion:'36'" badging.txt || { echo "::error::the APK does not target SDK 36"; exit 1; }
+          grep -q "minSdkVersion:'24'" badging.txt || { echo "::error::the APK does not have minSdk 24"; exit 1; }
+          echo "OK: targetSdkVersion 36, minSdkVersion 24"
+
   probe:
     name: can this runner virtualize Android
     runs-on: ubuntu-latest
@@ -103,4 +111,40 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: emulator-shots
+          path: shots
+
+  emulator36:
+    name: open the APK offline on an Android 16 emulator
+    needs: [apk, probe]
+    if: needs.probe.outputs.kvm == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: muslim-apk
+          path: apk
+
+      - name: Make /dev/kvm usable
+        run: sudo chmod 666 /dev/kvm || true
+
+      - name: Install, cut the network, launch, screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash ci/emulator-check.sh
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-shots-36
           path: shots

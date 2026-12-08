@@ -26,5 +26,17 @@
     <body>
         <div id="root"></div>
         <script type="module" src="./assets/app.js"></script>
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker
+                        .register('./sw.js', { scope: './', updateViaCache: 'none' })
+                        .then(function (registration) {
+                            registration.update();
+                        })
+                        .catch(function () {});
+                });
+            }
+        </script>
     </body>
 </html>

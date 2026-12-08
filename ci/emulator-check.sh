@@ -4,11 +4,18 @@
 # check lives in this file instead, where variables and blocks behave normally.
 set -x
 mkdir -p shots
+FAIL=0
 
 W=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f1)
 H=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f2)
 fx() { awk -v v="$W" -v f="$1" 'BEGIN{printf "%d", f*v}'; }
 fy() { awk -v v="$H" -v f="$1" 'BEGIN{printf "%d", f*v}'; }
+shot() { adb exec-out screencap -p > "shots/$1.png"; }
+hash() { adb exec-out screencap -p | md5sum | cut -d' ' -f1; }
+
+# the runner is slow; an "isn't responding" dialog would swallow every tap
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 
 # 1. install the app
 adb install -r apk/muslim.apk
@@ -29,60 +36,106 @@ sleep 3
 
 # 3. launch the app with no network at all
 adb logcat -c
-adb shell am start -W -n com.hozaifa.muslim/.MainActivity
+adb shell am start -W -n com.hozaifa.muslim/.MainActivity --ez debug_webview true
 sleep 12
-adb exec-out screencap -p > shots/1-home.png
+shot 1-home
 
-# 4. Quran index
-adb shell input tap "$(fx 0.674)" "$(fy 0.156)"
-sleep 6
-adb exec-out screencap -p > shots/2-quran.png
+# tap, and tap again if the screen did not change
+tap_changed() {
+  x=$(fx "$1"); y=$(fy "$2"); label="$3"; tries="${4:-4}"
+  before=$(hash)
+  i=1
+  while [ "$i" -le "$tries" ]; do
+    adb shell input tap "$x" "$y"
+    sleep 4
+    after=$(hash)
+    if [ "$after" != "$before" ]; then echo "OK tap: $label"; return 0; fi
+    echo "retry tap: $label ($i)"
+    sleep 2
+    i=$((i + 1))
+  done
+  echo "FAILED tap: $label"
+  FAIL=1
+  return 1
+}
 
-# 5. open surah al-baqara, then scroll back to the top
-adb shell input tap "$(fx 0.5)" "$(fy 0.509)"
-sleep 8
+# 4. Quran index, then surah al-baqara
+tap_changed 0.674 0.156 tab-quran
+sleep 3
+shot 2-quran
+tap_changed 0.5 0.509 surah-baqara
+sleep 5
+# back to the top of the surah
 adb shell input swipe "$(fx 0.5)" "$(fy 0.3)" "$(fx 0.5)" "$(fy 0.85)" 300
 sleep 2
 adb shell input swipe "$(fx 0.5)" "$(fy 0.3)" "$(fx 0.5)" "$(fy 0.85)" 300
 sleep 3
-adb exec-out screencap -p > shots/3-surah.png
+shot 3-surah
 
-# 6. share the first ayah out of the app (Android share sheet)
-adb shell input tap "$(fx 0.862)" "$(fy 0.375)"
-sleep 5
-adb exec-out screencap -p > shots/4-share-sheet.png
+# 5. share the first ayah out of the app: the Android share sheet must open
+n=1
+while [ "$n" -le 3 ]; do
+  adb shell input tap "$(fx 0.862)" "$(fy 0.375)"
+  sleep 6
+  if adb shell dumpsys activity activities | grep -qiE "ResolverActivity|ChooserActivity"; then
+    echo "OK share sheet: $n"
+    break
+  fi
+  echo "retry share: $n"
+  n=$((n + 1))
+done
+shot 4-share-sheet
 adb shell input keyevent 4
 sleep 3
 
-# 7. copy the first ayah
+# 6. copy the first ayah
 adb shell input tap "$(fx 0.673)" "$(fy 0.375)"
+sleep 1
+shot 5-copy
 sleep 3
-adb exec-out screencap -p > shots/5-copy.png
 
-# 8. scroll down the surah, then save the place as a bookmark
+# 7. scroll down the surah, then save the place as a bookmark
 adb shell input swipe "$(fx 0.5)" "$(fy 0.8)" "$(fx 0.5)" "$(fy 0.25)" 300
 sleep 2
 adb shell input swipe "$(fx 0.5)" "$(fy 0.8)" "$(fx 0.5)" "$(fy 0.25)" 300
 sleep 2
 adb shell input swipe "$(fx 0.5)" "$(fy 0.8)" "$(fx 0.5)" "$(fy 0.25)" 300
 sleep 3
-adb exec-out screencap -p > shots/6-scrolled.png
-adb shell input tap "$(fx 0.095)" "$(fy 0.146)"
-sleep 3
-adb exec-out screencap -p > shots/7-bookmark-saved.png
+shot 6-scrolled
+n=1
+while [ "$n" -le 3 ]; do
+  adb shell input tap "$(fx 0.095)" "$(fy 0.146)"
+  sleep 1
+  shot 7-bookmark-saved
+  if adb logcat -d | grep -q "حُفظ الموضع"; then
+    echo "OK bookmark: $n"
+    break
+  fi
+  echo "retry bookmark: $n"
+  n=$((n + 1))
+  sleep 2
+done
 
-# 9. close the app completely and open it again: it must come back to the same place
+# 8. close the app completely and open it again: it must come back to the same place
 adb shell am force-stop com.hozaifa.muslim
 sleep 2
-adb shell am start -W -n com.hozaifa.muslim/.MainActivity
+adb shell am start -W -n com.hozaifa.muslim/.MainActivity --ez debug_webview true
 sleep 10
-adb exec-out screencap -p > shots/8-after-restart.png
-adb shell input tap "$(fx 0.674)" "$(fy 0.156)"
-sleep 5
-adb shell input tap "$(fx 0.5)" "$(fy 0.509)"
+shot 8-after-restart
+tap_changed 0.674 0.156 tab-quran-again
+sleep 3
+tap_changed 0.5 0.509 surah-baqara-again
 sleep 8
-adb exec-out screencap -p > shots/9-resumed.png
+shot 9-resumed
 
-# 10. what the app itself logged
+# 9. what the app itself logged
 adb logcat -d > shots/logcat.txt || true
+echo "=== checks"
+check() { if grep -q "$1" shots/logcat.txt; then echo "PASS: $2"; else echo "MISSING: $2"; FAIL=1; fi; }
+check "android.intent.action.SEND" "share fired an Android share intent"
+check "نُسخ النص" "copy reported success from the app"
+check "حُفظ الموضع" "bookmark was saved"
+check "\[muslim\] resume s=2 a=" "surah reopened at the saved ayah"
 ls -l shots
+echo "FAIL=$FAIL"
+exit "$FAIL"

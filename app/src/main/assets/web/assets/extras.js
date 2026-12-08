@@ -57,6 +57,7 @@
     }
     el.textContent = message;
     el.classList.add('is-shown');
+    try { console.info('[muslim] toast: ' + message); } catch (e) {}
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       el.classList.remove('is-shown');
@@ -458,6 +459,7 @@
     pendingJump = null;
     setTimeout(function () {
       el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      try { console.info('[muslim] resume s=' + surah + ' a=' + target); } catch (e) {}
     }, 60);
   }
 

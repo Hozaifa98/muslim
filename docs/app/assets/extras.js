@@ -463,6 +463,17 @@
     }, 60);
   }
 
+  /* ---------- تقرير المسار لفحص البناء الآلي ---------- */
+
+  function reportRoute() {
+    try {
+      console.info('[muslim] route=' + location.hash + ' devicetime=' + new Date().toString());
+    } catch (e) {}
+  }
+
+  window.addEventListener('hashchange', reportRoute);
+  setTimeout(reportRoute, 900);
+
   /* ---------- التشغيل ---------- */
 
   function tick() {

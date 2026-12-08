@@ -40,16 +40,18 @@ adb shell am start -W -n com.hozaifa.muslim/.MainActivity --ez debug_webview tru
 sleep 12
 shot 1-home
 
-# tap, and tap again if the screen did not change
-tap_changed() {
-  x=$(fx "$1"); y=$(fy "$2"); label="$3"; tries="${4:-4}"
-  before=$(hash)
+# tap, then check the route the app itself reports: a ticking clock in the page
+# can never make a wrong tap look right this way
+tap_route() {
+  x=$(fx "$1"); y=$(fy "$2"); want="$3"; label="$4"
   i=1
-  while [ "$i" -le "$tries" ]; do
+  while [ "$i" -le 3 ]; do
     adb shell input tap "$x" "$y"
     sleep 4
-    after=$(hash)
-    if [ "$after" != "$before" ]; then echo "OK tap: $label"; return 0; fi
+    last=$(adb logcat -d | grep -a "\[muslim\] route=" | tail -1)
+    case "$last" in
+      *"$want"*) echo "OK tap: $label ($last)"; return 0 ;;
+    esac
     echo "retry tap: $label ($i)"
     sleep 2
     i=$((i + 1))
@@ -60,10 +62,10 @@ tap_changed() {
 }
 
 # 4. Quran index, then surah al-baqara
-tap_changed 0.674 0.156 tab-quran
+tap_route 0.674 0.156 "#/quran" tab-quran
 sleep 3
 shot 2-quran
-tap_changed 0.5 0.509 surah-baqara
+tap_route 0.5 0.509 "#/read" surah-baqara
 sleep 5
 # back to the top of the surah
 adb shell input swipe "$(fx 0.5)" "$(fy 0.3)" "$(fx 0.5)" "$(fy 0.85)" 300
@@ -124,9 +126,9 @@ sleep 2
 adb shell am start -W -n com.hozaifa.muslim/.MainActivity --ez debug_webview true
 sleep 10
 shot 8-after-restart
-tap_changed 0.674 0.156 tab-quran-again
+tap_route 0.674 0.156 "#/quran" tab-quran-again
 sleep 3
-tap_changed 0.5 0.509 surah-baqara-again
+tap_route 0.5 0.509 "#/read" surah-baqara-again
 sleep 8
 shot 9-resumed
 

@@ -148,3 +148,39 @@ jobs:
         with:
           name: emulator-shots-36
           path: shots
+
+  timezone:
+    name: does the prayer countdown follow the city or the device clock
+    needs: [apk, probe]
+    if: needs.probe.outputs.kvm == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: muslim-apk
+          path: apk
+
+      - name: Make /dev/kvm usable
+        run: sudo chmod 666 /dev/kvm || true
+
+      - name: Run the app under three device timezones
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash ci/timezone-check.sh
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timezone-shots
+          path: shots

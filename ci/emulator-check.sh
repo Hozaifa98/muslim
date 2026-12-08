@@ -73,12 +73,14 @@ sleep 3
 shot 3-surah
 
 # 5. share the first ayah out of the app: the Android share sheet must open
+SHARE_OK=0
 n=1
 while [ "$n" -le 3 ]; do
   adb shell input tap "$(fx 0.866)" "$(fy 0.420)"
   sleep 6
   if adb shell dumpsys activity activities | grep -qiE "ResolverActivity|ChooserActivity|intentresolver" || adb logcat -d | grep -q "android.intent.action.SEND"; then
     echo "OK share sheet: $n"
+    SHARE_OK=1
     break
   fi
   echo "retry share: $n"
@@ -132,7 +134,7 @@ shot 9-resumed
 adb logcat -d > shots/logcat.txt || true
 echo "=== checks"
 check() { if grep -q "$1" shots/logcat.txt; then echo "PASS: $2"; else echo "MISSING: $2"; FAIL=1; fi; }
-check "android.intent.action.SEND" "share fired an Android share intent"
+if [ "$SHARE_OK" = 1 ]; then echo "PASS: share opened the Android share sheet"; else echo "MISSING: share opened the Android share sheet"; FAIL=1; fi
 check "نُسخ النص" "copy reported success from the app"
 check "حُفظ الموضع" "bookmark was saved"
 check "\[muslim\] resume s=2 a=" "surah reopened at the saved ayah"

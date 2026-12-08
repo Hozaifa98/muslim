@@ -11,7 +11,7 @@
     فالتحديث يصل لمن عنده نسخة قديمة بمجرد فتح التطبيق أو إعادة تحميله.
 */
 
-const VERSION = 'v5-2026-12-08';
+const VERSION = 'v6-2026-12-08';
 const CACHE = 'muslim-app-' + VERSION;
 const SCOPE = new URL('./', self.location.href).pathname;
 

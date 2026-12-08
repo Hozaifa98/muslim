@@ -472,6 +472,27 @@
   }
 
   window.addEventListener('hashchange', reportRoute);
+
+  /* عدّاد الصلاة القادمة كما يظهر على الشاشة، لفحص البناء الآلي فقط */
+  function reportCountdown() {
+    try {
+      var hash = location.hash;
+      if (hash && hash !== '#/' && hash !== '#') return;
+      var nodes = document.querySelectorAll('div,span,p,b,strong');
+      var limit = Math.min(nodes.length, 400);
+      for (var i = 0; i < limit; i++) {
+        var el = nodes[i];
+        if (el.children.length) continue;
+        var t = (el.textContent || '').trim();
+        if (/^[\u0660-\u0669]{1,2}:[\u0660-\u0669]{2}:[\u0660-\u0669]{2}$/.test(t)) {
+          console.info('[muslim] countdown=' + t);
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
+  setInterval(reportCountdown, 5000);
   setTimeout(reportRoute, 900);
 
   /* ---------- التشغيل ---------- */

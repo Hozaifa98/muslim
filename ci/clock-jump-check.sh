@@ -68,6 +68,28 @@ echo "== C: app in the background, clock moved one hour forward, then reopened" 
 stamp | tee -a shots/jump-C.txt
 adb exec-out screencap -p > shots/jump-C.png
 
+# D and E: jump across a prayer boundary, to watch the highlighted prayer change
+set_cairo() {  # hh:mm
+  target=$(TZ=Africa/Cairo date -d "$(TZ=Africa/Cairo date +%F) $1" +%s)
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "date @$((target))" >/dev/null 2>&1 || adb shell "date -s @$((target))" >/dev/null 2>&1
+  sleep 4
+  echo "set the device clock to Cairo $1 -> device date: $(adb shell date | tr -d '\r')"
+}
+
+set_cairo 17:30
+dismiss
+echo "== D: Cairo 17:30, between Maghrib and Isha" | tee shots/jump-D.txt
+stamp | tee -a shots/jump-D.txt
+adb exec-out screencap -p > shots/jump-D.png
+
+jump 3600
+sleep 5
+dismiss
+echo "== E: Cairo 18:30, after Isha" | tee shots/jump-E.txt
+stamp | tee -a shots/jump-E.txt
+adb exec-out screencap -p > shots/jump-E.png
+
 adb logcat -d > shots/logcat.txt || true
 echo "=== countdown log:"
 grep -a "\[muslim\] countdown=" shots/logcat.txt | tail -20

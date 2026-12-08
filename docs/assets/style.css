@@ -3,7 +3,7 @@
 html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 
-/* ---------- Mihrab listing page ---------- */
+/* ---------- listing page ---------- */
 
 .mh-root {
     --mh-green: #0f4d44;

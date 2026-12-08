@@ -22,10 +22,12 @@
                 background: #08120f;
             }
         </style>
+        <link rel="stylesheet" href="./assets/extras.css">
     </head>
     <body>
         <div id="root"></div>
         <script type="module" src="./assets/app.js"></script>
+        <script src="./assets/extras.js" defer></script>
         <script>
             var bundled = location.hostname === 'app.local';
             if (!bundled && 'serviceWorker' in navigator) {

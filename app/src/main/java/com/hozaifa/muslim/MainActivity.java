@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -50,6 +52,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // تصحيح WebView عند الطلب فقط (يستخدمه فحص البناء الآلي)، وليس في التشغيل العادي.
+        if (getIntent() != null && getIntent().getBooleanExtra("debug_webview", false)) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF0F5132);
@@ -167,8 +174,44 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    /** زر «إعادة المحاولة» في صفحة انقطاع الإنترنت. */
+    /** جسر الصفحة مع أندرويد: إعادة المحاولة، والمشاركة، والنسخ. */
     private class Bridge {
+        /** يفتح قائمة المشاركة في أندرويد بنص الآية أو الحديث أو الذكر. */
+        @JavascriptInterface
+        public void share(final String text, final String title) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, text);
+                    if (title != null && !title.isEmpty()) {
+                        send.putExtra(Intent.EXTRA_SUBJECT, title);
+                    }
+                    try {
+                        startActivity(Intent.createChooser(send, "مشاركة"));
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(MainActivity.this, "لا يوجد تطبيق للمشاركة", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        /** ينسخ النص إلى حافظة أندرويد. */
+        @JavascriptInterface
+        public void copy(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    ClipboardManager clipboard =
+                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("مسلم", text));
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void retry() {
             runOnUiThread(new Runnable() {

@@ -1,0 +1,127 @@
+/* إضافات مسلم: شكل أزرار المشاركة والنسخ والمحفوظات، بنفس ألوان التطبيق وخطوطه. */
+
+.m-card-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.m-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--m-line, rgba(255, 255, 255, 0.14));
+  background: var(--m-surface-2, rgba(255, 255, 255, 0.05));
+  color: var(--m-ink, #f2f5f3);
+  font-family: var(--m-display, inherit);
+  font-size: 12.5px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.m-act-btn svg {
+  opacity: 0.85;
+}
+
+.m-act-btn:active {
+  transform: translateY(1px);
+  opacity: 0.85;
+}
+
+.m-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.m-sheet.is-open {
+  display: block;
+}
+
+.m-sheet-inner {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  max-height: 78vh;
+  overflow: auto;
+  padding: 18px 18px 28px;
+  border-radius: 24px 24px 0 0;
+  background: var(--m-surface-solid, #101a17);
+  border-top: 1px solid var(--m-line, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.m-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.m-sheet-title {
+  margin: 0;
+  font-family: var(--m-display, inherit);
+  font-size: 17px;
+  color: var(--m-ink, #f2f5f3);
+}
+
+.m-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.m-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.m-sheet-go {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--m-line, rgba(255, 255, 255, 0.12));
+  background: var(--m-surface, rgba(255, 255, 255, 0.04));
+  color: var(--m-ink, #f2f5f3);
+  font-family: var(--m-display, inherit);
+  text-align: start;
+  cursor: pointer;
+}
+
+.m-sheet-name {
+  font-size: 14.5px;
+}
+
+.m-sheet-meta {
+  font-size: 12px;
+  color: var(--m-gold, #e8c579);
+}
+
+.m-sheet-del {
+  border-color: transparent;
+  background: transparent;
+  color: var(--m-gold-dim, #b99b57);
+}
+
+.m-sheet-empty {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--m-ink-2, rgba(242, 245, 243, 0.7));
+}
+
+.m-toast.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}

@@ -5,6 +5,11 @@
 set -x
 mkdir -p shots
 
+W=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f1)
+H=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f2)
+fx() { awk -v v="$W" -v f="$1" 'BEGIN{printf "%d", f*v}'; }
+fy() { awk -v v="$H" -v f="$1" 'BEGIN{printf "%d", f*v}'; }
+
 # 1. install the app
 adb install -r apk/muslim.apk
 
@@ -27,23 +32,57 @@ adb logcat -c
 adb shell am start -W -n com.hozaifa.muslim/.MainActivity
 sleep 12
 adb exec-out screencap -p > shots/1-home.png
-adb shell dumpsys activity activities | grep -i mResumedActivity > shots/foreground.txt 2>&1 || true
 
-# 4. tap the Quran tab, then the first surah in the index
-W=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f1)
-H=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f2)
-QX=$(awk -v w="$W" 'BEGIN{printf "%d", 0.674*w}')
-NY=$(awk -v h="$H" 'BEGIN{printf "%d", 0.156*h}')
-RY=$(awk -v h="$H" 'BEGIN{printf "%d", 0.44*h}')
-RX=$(awk -v w="$W" 'BEGIN{printf "%d", 0.50*w}')
-echo "screen ${W}x${H}, tapping quran tab at ${QX},${NY}, first surah at ${RX},${RY}"
-adb shell input tap "$QX" "$NY"
+# 4. Quran index
+adb shell input tap "$(fx 0.674)" "$(fy 0.156)"
 sleep 6
 adb exec-out screencap -p > shots/2-quran.png
-adb shell input tap "$RX" "$RY"
+
+# 5. open surah al-baqara, then scroll back to the top
+adb shell input tap "$(fx 0.5)" "$(fy 0.509)"
 sleep 8
+adb shell input swipe "$(fx 0.5)" "$(fy 0.3)" "$(fx 0.5)" "$(fy 0.85)" 300
+sleep 2
+adb shell input swipe "$(fx 0.5)" "$(fy 0.3)" "$(fx 0.5)" "$(fy 0.85)" 300
+sleep 3
 adb exec-out screencap -p > shots/3-surah.png
 
-# 5. what the app itself logged
+# 6. share the first ayah out of the app (Android share sheet)
+adb shell input tap "$(fx 0.862)" "$(fy 0.375)"
+sleep 5
+adb exec-out screencap -p > shots/4-share-sheet.png
+adb shell input keyevent 4
+sleep 3
+
+# 7. copy the first ayah
+adb shell input tap "$(fx 0.673)" "$(fy 0.375)"
+sleep 3
+adb exec-out screencap -p > shots/5-copy.png
+
+# 8. scroll down the surah, then save the place as a bookmark
+adb shell input swipe "$(fx 0.5)" "$(fy 0.8)" "$(fx 0.5)" "$(fy 0.25)" 300
+sleep 2
+adb shell input swipe "$(fx 0.5)" "$(fy 0.8)" "$(fx 0.5)" "$(fy 0.25)" 300
+sleep 2
+adb shell input swipe "$(fx 0.5)" "$(fy 0.8)" "$(fx 0.5)" "$(fy 0.25)" 300
+sleep 3
+adb exec-out screencap -p > shots/6-scrolled.png
+adb shell input tap "$(fx 0.095)" "$(fy 0.146)"
+sleep 3
+adb exec-out screencap -p > shots/7-bookmark-saved.png
+
+# 9. close the app completely and open it again: it must come back to the same place
+adb shell am force-stop com.hozaifa.muslim
+sleep 2
+adb shell am start -W -n com.hozaifa.muslim/.MainActivity
+sleep 10
+adb exec-out screencap -p > shots/8-after-restart.png
+adb shell input tap "$(fx 0.674)" "$(fy 0.156)"
+sleep 5
+adb shell input tap "$(fx 0.5)" "$(fy 0.509)"
+sleep 8
+adb exec-out screencap -p > shots/9-resumed.png
+
+# 10. what the app itself logged
 adb logcat -d > shots/logcat.txt || true
 ls -l shots

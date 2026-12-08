@@ -42,9 +42,37 @@ jobs:
           name: muslim-apk
           path: out/muslim.apk
 
+  probe:
+    name: can this runner virtualize Android
+    runs-on: ubuntu-latest
+    outputs:
+      kvm: ${{ steps.check.outputs.kvm }}
+    steps:
+      - name: Look for KVM
+        id: check
+        run: |
+          echo "--- /dev/kvm ---"
+          ls -l /dev/kvm || echo "no /dev/kvm"
+          echo "--- cpu virtualization flags (count) ---"
+          grep -c -E 'vmx|svm' /proc/cpuinfo || true
+          echo "--- who am i ---"
+          id
+          echo "--- cores / memory ---"
+          nproc
+          free -m | head -2
+          sudo chmod 666 /dev/kvm 2>/dev/null || true
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "kvm=yes" >> "$GITHUB_OUTPUT"
+            echo "KVM is usable on this runner."
+          else
+            echo "kvm=no" >> "$GITHUB_OUTPUT"
+            echo "KVM is not usable on this runner: an Android emulator cannot boot here."
+          fi
+
   emulator:
     name: open the APK offline on a real Android emulator
-    needs: apk
+    needs: [apk, probe]
+    if: needs.probe.outputs.kvm == 'yes'
     runs-on: ubuntu-latest
     steps:
       - name: Download the APK
@@ -52,6 +80,9 @@ jobs:
         with:
           name: muslim-apk
           path: apk
+
+      - name: Make /dev/kvm usable
+        run: sudo chmod 666 /dev/kvm || true
 
       - name: Install, cut the network, launch, screenshot
         uses: reactivecircus/android-emulator-runner@v2

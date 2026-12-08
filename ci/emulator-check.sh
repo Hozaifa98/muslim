@@ -32,9 +32,9 @@ adb shell dumpsys activity activities | grep -i mResumedActivity > shots/foregro
 # 4. tap the Quran tab, then the first surah in the index
 W=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f1)
 H=$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f2)
-QX=$(awk -v w="$W" 'BEGIN{printf "%d", 0.70*w}')
-NY=$(awk -v h="$H" 'BEGIN{printf "%d", 0.104*h}')
-RY=$(awk -v h="$H" 'BEGIN{printf "%d", 0.39*h}')
+QX=$(awk -v w="$W" 'BEGIN{printf "%d", 0.674*w}')
+NY=$(awk -v h="$H" 'BEGIN{printf "%d", 0.156*h}')
+RY=$(awk -v h="$H" 'BEGIN{printf "%d", 0.44*h}')
 RX=$(awk -v w="$W" 'BEGIN{printf "%d", 0.50*w}')
 echo "screen ${W}x${H}, tapping quran tab at ${QX},${NY}, first surah at ${RX},${RY}"
 adb shell input tap "$QX" "$NY"

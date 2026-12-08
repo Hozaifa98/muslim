@@ -12,7 +12,7 @@ public final class AppConfig {
      * رابط الموقع الذي يفتحه التطبيق عند التشغيل.
      * ضع الشرطة المائلة "/" في نهاية الرابط.
      */
-    public static final String START_URL = "https://hozaifa98.github.io/muslim/";
+    public static final String START_URL = "https://hozaifa98.github.io/muslim/app/";
 
     /** الصفحة التي تُعرض عند انقطاع الإنترنت (موجودة داخل التطبيق). */
     public static final String OFFLINE_PAGE = "file:///android_asset/offline.html";
